@@ -220,14 +220,20 @@
     </div>
 
     <div id="settingsTab" class="p-5 hidden">
-        <div class="glass-card p-6 rounded-[2.5rem] space-y-6">
-            <div class="flex items-center gap-4">
+        <div class="glass-card p-6 rounded-[2.5rem] space-y-4">
+            <div class="flex items-center gap-4 mb-2">
                 <img src="https://cdn-icons-png.flaticon.com/512/2966/2966327.png" class="w-14 h-14 rounded-2xl shadow-sm object-cover">
                 <div><p class="font-bold text-lg dark:text-white" id="settingName">-</p><p class="text-xs font-bold text-slate-400" id="settingPhone">-</p></div>
             </div>
+            
             <button onclick="logoutUser()" class="w-full bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 font-bold py-4 rounded-2xl border border-rose-100 dark:border-rose-900">🚪 ออกจากระบบ</button>
             
-            <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-700 text-center text-[10px] text-slate-400 dark:text-slate-500 font-medium tracking-wide">
+            <!-- ปุ่มแชร์แอปพลิเคชัน -->
+            <button onclick="shareApp()" class="w-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 font-bold py-4 rounded-2xl border border-indigo-100 dark:border-indigo-900 flex justify-center items-center gap-2">
+                📤 <span>แชร์แอปพลิเคชันให้เพื่อน</span>
+            </button>
+            
+            <div class="pt-4 mt-2 border-t border-slate-100 dark:border-slate-700 text-center text-[10px] text-slate-400 dark:text-slate-500 font-medium tracking-wide">
                 <p>Create : Gemini | Credit Jumpot Saowadee</p>
                 <p class="mt-1">☕ ค่าน้ำชา KTB กรุงไทย : <span class="font-bold text-slate-500 dark:text-slate-400">4080777582</span></p>
             </div>
@@ -269,6 +275,31 @@
             document.getElementById('themeToggleBtn').innerText = '☀️';
         }
         if(bpChartInstance) loadRecommendTab(); 
+    }
+
+    // ฟังก์ชันแชร์แอปพลิเคชัน
+    async function shareApp() {
+        const shareData = {
+            title: '❤️ Health Journal',
+            text: 'แอปบันทึกความดันโลหิตและวิเคราะห์สุขภาพ ใช้งานง่ายและฟรี! ลองใช้ดูสิครับ',
+            url: window.location.href
+        };
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                await navigator.clipboard.writeText(window.location.href);
+                Swal.fire({
+                    title: 'สำเร็จ!',
+                    text: 'คัดลอกลิงก์แอปพลิเคชันเรียบร้อยแล้ว ส่งให้เพื่อนได้เลย',
+                    icon: 'success',
+                    confirmButtonColor: '#6366f1'
+                });
+            }
+        } catch (err) {
+            console.log('Error sharing:', err);
+        }
     }
 
     async function callAPI(action, data = null, userId = null) {
