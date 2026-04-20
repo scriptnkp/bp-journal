@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6366f1">
+  
+  <link rel="icon" type="image/png" sizes="512x512" href="https://cdn-icons-png.flaticon.com/512/2966/2966327.png">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2966/2966327.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BP Log">
+
+  <title>❤️ HEALTH JOURNAL</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', }
+  </script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .hidden { display: none !important; }
+    
+    .glass-card { 
+        background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04); 
+    }
+    .dark .glass-card {
+        background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(51, 65, 85, 0.6); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .input-soft { background: #f1f5f9; border: 2px solid transparent; border-radius: 1rem; padding: 1rem; transition: all 0.3s ease; }
+    .input-soft:focus { background: #ffffff; border-color: #818cf8; outline: none; box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.15); }
+    .dark .input-soft { background: #334155; color: #f8fafc; border-color: #475569; }
+    .dark .input-soft:focus { background: #1e293b; border-color: #818cf8; }
+
+    .btn-gradient { background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white; font-weight: bold; border-radius: 1.5rem; transition: all 0.3s ease; }
+    .btn-gradient:active { transform: scale(0.97); }
+
+    .bottom-nav { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.03); border-radius: 2rem 2rem 0 0; }
+    .dark .bottom-nav { background: rgba(15, 23, 42, 0.95); box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.3); }
+
+    .status-pill { padding: 4px 12px; border-radius: 99px; font-size: 10px; font-weight: bold; display: inline-block; }
+    input[type="number"]::placeholder { text-align: center; }
+  </style>
+</head>
+<body class="text-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-300">
+
+  <div id="authSection" class="min-h-screen flex flex-col items-center justify-center p-5 bg-gradient-to-br from-indigo-50 via-white to-pink-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 transition-colors duration-300">
+    <div class="glass-card p-8 rounded-[2.5rem] w-full max-w-md text-center relative">
+      
+      <div id="loginMode">
+        <div class="w-20 h-20 bg-indigo-100 dark:bg-indigo-900/50 rounded-3xl mx-auto mb-4 flex items-center justify-center text-4xl shadow-sm">
+            <img src="https://cdn-icons-png.flaticon.com/512/2966/2966327.png" class="w-12 h-12">
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800 dark:text-white">ยินดีต้อนรับกลับมา</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 mb-8">กรอกเบอร์โทรศัพท์เพื่อดูข้อมูลสุขภาพของคุณ</p>
+        
+        <form onsubmit="handleLogin(event)" class="space-y-4">
+          <div class="text-left">
+              <label class="text-xs font-bold text-slate-500 dark:text-slate-400 ml-2">เบอร์โทรศัพท์</label>
+              <input type="tel" id="loginPhone" class="w-full input-soft text-lg text-center mt-1 font-bold" required placeholder="08x-xxx-xxxx">
+          </div>
+          <button type="submit" class="w-full btn-gradient py-4 text-lg shadow-lg">เข้าสู่ระบบ</button>
+        </form>
+        <div class="mt-6 pt-6 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4">
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">เพิ่งเคยใช้งานแอปนี้ใช่ไหม?</p>
+            <button type="button" onclick="toggleAuthMode('register')" class="text-indigo-600 dark:text-indigo-400 font-bold text-sm">🚀 สร้างบัญชีใหม่ที่นี่เลย</button>
+        </div>
+      </div>
+
+      <div id="registerMode" class="hidden">
+        <h2 class="text-2xl font-bold text-slate-800 dark:text-white mb-6">เริ่มสมัครใช้งาน</h2>
+        <form id="regForm" onsubmit="handleRegister(event)" class="space-y-4 text-left">
+          <div class="grid grid-cols-3 gap-3">
+            <select id="regPrefix" class="col-span-1 input-soft text-xs" required><option value="">คำนำหน้า</option><option value="นาย">นาย</option><option value="นาง">นาง</option><option value="นางสาว">นางสาว</option></select>
+            <input type="text" id="regName" class="col-span-2 input-soft text-sm" required placeholder="ชื่อ-นามสกุล">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <input type="tel" id="regPhone" class="input-soft text-sm font-bold" required placeholder="เบอร์โทรศัพท์">
+            <select id="regGender" class="input-soft text-sm" required><option value="">เพศ</option><option value="ชาย">ชาย</option><option value="หญิง">หญิง</option></select>
+          </div>
+          <div class="flex gap-2">
+            <select id="regDobDay" class="w-1/3 input-soft text-xs" required><option value="">วันเกิด</option></select>
+            <select id="regDobMonth" class="w-1/3 input-soft text-xs" required><option value="">เดือน</option></select>
+            <select id="regDobYear" class="w-1/3 input-soft text-xs" required><option value="">ปี พ.ศ.</option></select>
+          </div>
+          <button type="submit" class="w-full btn-gradient py-4 shadow-lg mt-4">ลงทะเบียน</button>
+        </form>
+        <button type="button" onclick="toggleAuthMode('login')" class="mt-6 text-sm text-slate-400 font-medium">⬅️ กลับไปหน้าเข้าสู่ระบบ</button>
+      </div>
+    </div>
+    
+    <div class="mt-8 text-center text-[10px] text-slate-400 dark:text-slate-500 font-medium tracking-wide">
+        <p>Create : Gemini | Credit Jumpot Saowadee</p>
+        <p class="mt-1">☕ ค่าน้ำชา KTB กรุงไทย : <span class="font-bold text-slate-500 dark:text-slate-400">4080777582</span></p>
+    </div>
+  </div>
+
+  <div id="appSection" class="hidden max-w-md mx-auto min-h-screen relative pb-24 transition-colors duration-300">
+    
+    <div class="p-5 pt-10 flex items-center justify-between">
+        <div>
+            <p class="text-[11px] font-black text-indigo-600 dark:text-indigo-400 tracking-widest uppercase mb-1">Health Journal</p>
+            <h1 class="text-2xl font-black text-slate-800 dark:text-white">สวัสดี, <span id="displayUserName" class="text-pink-500"></span> 👋</h1>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="toggleTheme()" id="themeToggleBtn" class="w-10 h-10 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 text-lg transition-colors">🌙</button>
+            <button onclick="switchTab('settings')" class="w-10 h-10 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">⚙️</button>
+        </div>
+    </div>
+
+    <div id="recordTab" class="p-5 space-y-5">
+        <div class="glass-card p-6 rounded-[2.5rem] space-y-6">
+            <div class="flex gap-4">
+                <div class="w-1/2">
+                    <label class="block text-[11px] font-bold text-slate-400 mb-2 uppercase tracking-tighter">📅 วันที่บันทึก</label>
+                    <input type="date" id="logDate" class="w-full input-soft text-xs font-bold text-slate-700 dark:text-slate-200 p-3 bg-slate-100 dark:bg-slate-700 rounded-2xl">
+                </div>
+                <div class="w-1/2">
+                    <label class="block text-[11px] font-bold text-slate-400 mb-2 uppercase tracking-tighter">⏰ ช่วงเวลา</label>
+                    <div class="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-2xl">
+                        <label class="flex-1 text-center cursor-pointer"><input type="radio" name="period" value="ช่วงเช้า" checked class="peer sr-only"><div class="py-2 text-[10px] font-bold text-slate-400 dark:text-slate-400 rounded-xl peer-checked:bg-white dark:peer-checked:bg-slate-800 peer-checked:text-indigo-600 dark:peer-checked:text-indigo-400 peer-checked:shadow-sm transition-all">🌅 เช้า</div></label>
+                        <label class="flex-1 text-center cursor-pointer"><input type="radio" name="period" value="ช่วงเย็น" class="peer sr-only"><div class="py-2 text-[10px] font-bold text-slate-400 dark:text-slate-400 rounded-xl peer-checked:bg-white dark:peer-checked:bg-slate-800 peer-checked:text-indigo-600 dark:peer-checked:text-indigo-400 peer-checked:shadow-sm transition-all">🌃 เย็น</div></label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="text-center">
+                  <label class="block text-xs font-bold text-rose-500 dark:text-rose-400 mb-2">ตัวบน (SYS)</label>
+                  <input type="number" id="sys" placeholder="-" class="w-full bg-rose-50 dark:bg-rose-900/20 rounded-3xl py-5 text-4xl font-black text-rose-600 dark:text-rose-400 text-center focus:ring-2 focus:ring-rose-200 outline-none placeholder-rose-300 dark:placeholder-rose-800/50">
+                </div>
+                <div class="text-center">
+                  <label class="block text-xs font-bold text-blue-500 dark:text-blue-400 mb-2">ตัวล่าง (DIA)</label>
+                  <input type="number" id="dia" placeholder="-" class="w-full bg-blue-50 dark:bg-blue-900/20 rounded-3xl py-5 text-4xl font-black text-blue-600 dark:text-blue-400 text-center focus:ring-2 focus:ring-blue-200 outline-none placeholder-blue-300 dark:placeholder-blue-800/50">
+                </div>
+            </div>
+
+            <div class="text-center border-t border-slate-100 dark:border-slate-700 pt-5">
+                <label class="block text-xs font-bold text-pink-500 dark:text-pink-400 mb-2">อัตราการเต้นหัวใจ (Pulse)</label>
+                <input type="number" id="pulse" placeholder="-" class="w-32 bg-pink-50 dark:bg-pink-900/20 rounded-3xl py-3 text-2xl font-black text-pink-600 dark:text-pink-400 text-center mx-auto block outline-none placeholder-pink-300 dark:placeholder-pink-800/50">
+            </div>
+            
+            <div id="analyzeResult" class="hidden p-4 rounded-2xl text-center font-bold text-sm shadow-md"></div>
+        </div>
+        <button onclick="saveLog()" class="w-full btn-gradient py-5 text-lg shadow-xl shadow-indigo-200 dark:shadow-none">💾 บันทึกความดันวันนี้</button>
+    </div>
+
+    <div id="historyTab" class="p-5 hidden">
+      <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">📋 ประวัติของฉัน</h2>
+      
+      <div class="bg-white dark:bg-slate-800 p-2 rounded-full shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-between mb-5 px-4 transition-colors">
+          <span class="text-xs font-bold text-slate-500 dark:text-slate-400">📅 เลือกเดือน:</span>
+          <input type="month" id="monthFilter" class="bg-transparent text-sm font-bold text-indigo-600 dark:text-indigo-400 outline-none cursor-pointer" onchange="renderHistoryCards()">
+      </div>
+
+      <div id="historyContainer" class="space-y-4"></div>
+    </div>
+
+    <div id="recommendTab" class="p-5 hidden space-y-6">
+        <div class="bg-gradient-to-br from-indigo-500 to-purple-600 p-6 rounded-[2.5rem] text-white shadow-xl shadow-indigo-200 dark:shadow-none">
+            <h2 class="text-lg font-bold mb-4 flex items-center gap-2">✨ AI วิเคราะห์สุขภาพ</h2>
+            <div class="bg-white/20 rounded-2xl p-3 text-[11px] text-center mb-4 backdrop-blur-sm font-medium">
+                <span id="aiProfileStats">กำลังโหลดข้อมูล...</span>
+            </div>
+            <div class="text-sm font-medium leading-relaxed space-y-4" id="aiRecommendationText">
+                กำลังวิเคราะห์ข้อมูลจากประวัติของคุณ...
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 p-5 rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
+            <h2 class="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">📈 สถิติความดันโลหิต</h2>
+            
+            <div class="flex justify-center bg-slate-50 dark:bg-slate-900 p-1 rounded-2xl mb-4 border border-slate-100 dark:border-slate-700">
+                <button onclick="updateChartFilter('week')" id="btn-filter-week" class="flex-1 py-2 text-[10px] font-bold rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition-all">1 สัปดาห์</button>
+                <button onclick="updateChartFilter('month')" id="btn-filter-month" class="flex-1 py-2 text-[10px] font-bold text-slate-400 rounded-xl transition-all">1 เดือน</button>
+                <button onclick="updateChartFilter('year')" id="btn-filter-year" class="flex-1 py-2 text-[10px] font-bold text-slate-400 rounded-xl transition-all">1 ปี</button>
+            </div>
+
+            <canvas id="bpChart" class="w-full h-56"></canvas>
+        </div>
+    </div>
+
+    <div id="reportTab" class="p-5 hidden">
+        <div class="bg-white dark:bg-slate-800 p-2 rounded-full shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-between mb-4 px-4 transition-colors">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">📅 เลือกเดือนที่จะสรุป:</span>
+            <input type="month" id="reportMonthFilter" class="bg-transparent text-sm font-bold text-indigo-600 dark:text-indigo-400 outline-none cursor-pointer" onchange="loadReportTab()">
+        </div>
+
+        <div id="exportTableArea" class="bg-white dark:bg-slate-800 p-6 rounded-[2.5rem] shadow-sm mb-6 border border-slate-100 dark:border-slate-700 relative transition-colors">
+            <div class="absolute top-4 right-4 w-10 h-10 bg-indigo-50 dark:bg-slate-700 rounded-full flex items-center justify-center text-xl">💙</div>
+            <h2 class="font-black text-slate-800 dark:text-white text-lg mb-1">รายงานความดันโลหิต</h2>
+            <p class="text-sm font-bold text-indigo-600 dark:text-indigo-400" id="reportUserName"></p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4" id="reportUserInfo"></p>
+            
+            <div class="bg-slate-50 dark:bg-slate-900 p-3 rounded-2xl mb-5 text-center border border-slate-100 dark:border-slate-700">
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold" id="reportDateRange">กำลังประมวลผล...</p>
+            </div>
+
+            <table class="w-full text-center text-[10px] border-collapse">
+                <thead>
+                    <tr class="border-b-2 border-slate-100 dark:border-slate-700">
+                        <th class="py-2 text-slate-500 dark:text-slate-400">วันที่</th>
+                        <th class="py-2 text-rose-500 dark:text-rose-400">เช้า<br><span class="text-[8px] text-slate-400 dark:text-slate-500">บน/ล่าง (ชีพจร)</span></th>
+                        <th class="py-2 text-blue-500 dark:text-blue-400">เย็น<br><span class="text-[8px] text-slate-400 dark:text-slate-500">บน/ล่าง (ชีพจร)</span></th>
+                        <th class="py-2 text-slate-500 dark:text-slate-400">สถานะ</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody"></tbody>
+            </table>
+        </div>
+        <button onclick="exportReportToImage()" class="w-full bg-slate-800 dark:bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg flex justify-center items-center gap-2">📸 <span>ดาวน์โหลดเป็นรูปภาพ</span></button>
+    </div>
+
+    <div id="settingsTab" class="p-5 hidden">
+        <div class="glass-card p-6 rounded-[2.5rem] space-y-6">
+            <div class="flex items-center gap-4">
+                <img src="https://cdn-icons-png.flaticon.com/512/2966/2966327.png" class="w-14 h-14 rounded-2xl shadow-sm object-cover">
+                <div><p class="font-bold text-lg dark:text-white" id="settingName">-</p><p class="text-xs font-bold text-slate-400" id="settingPhone">-</p></div>
+            </div>
+            <button onclick="logoutUser()" class="w-full bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 font-bold py-4 rounded-2xl border border-rose-100 dark:border-rose-900">🚪 ออกจากระบบ</button>
+            
+            <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-700 text-center text-[10px] text-slate-400 dark:text-slate-500 font-medium tracking-wide">
+                <p>Create : Gemini | Credit Jumpot Saowadee</p>
+                <p class="mt-1">☕ ค่าน้ำชา KTB กรุงไทย : <span class="font-bold text-slate-500 dark:text-slate-400">4080777582</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bottom-nav px-2 py-3 flex justify-around items-center transition-colors">
+        <button onclick="switchTab('record')" class="nav-item text-indigo-600 dark:text-indigo-400 flex flex-col items-center gap-1 w-1/4"><span class="text-2xl">📝</span><span class="text-[9px] font-bold">บันทึก</span></button>
+        <button onclick="switchTab('history')" class="nav-item text-slate-400 flex flex-col items-center gap-1 w-1/4"><span class="text-2xl">📋</span><span class="text-[9px] font-bold">ประวัติ</span></button>
+        <button onclick="switchTab('recommend')" class="nav-item text-slate-400 flex flex-col items-center gap-1 w-1/4"><span class="text-2xl">💡</span><span class="text-[9px] font-bold">แนะนำ</span></button>
+        <button onclick="switchTab('report')" class="nav-item text-slate-400 flex flex-col items-center gap-1 w-1/4"><span class="text-2xl">📸</span><span class="text-[9px] font-bold">รายงาน</span></button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyqlMqcM_vz8vha7oHe9KHtbCMb6p-aPpvzKdg5RKFcxvYg2USYtL4N06IUveTYPo-_/exec";
+    
+    let currentUser = null, rawLogs = [], bpChartInstance = null;
+    let currentChartFilter = 'week';
+
+    function initTheme() {
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.getElementById('themeToggleBtn').innerText = '☀️';
+        } else {
+            document.documentElement.classList.remove('dark');
+            document.getElementById('themeToggleBtn').innerText = '🌙';
+        }
+    }
+
+    function toggleTheme() {
+        if (document.documentElement.classList.contains('dark')) {
+            document.documentElement.classList.remove('dark');
+            localStorage.setItem('theme', 'light');
+            document.getElementById('themeToggleBtn').innerText = '🌙';
+        } else {
+            document.documentElement.classList.add('dark');
+            localStorage.setItem('theme', 'dark');
+            document.getElementById('themeToggleBtn').innerText = '☀️';
+        }
+        if(bpChartInstance) loadRecommendTab(); 
+    }
+
+    async function callAPI(action, data = null, userId = null) {
+      try {
+        const response = await fetch(API_URL, { 
+            method: 'POST', 
+            body: JSON.stringify({ action, data, userId }) 
+        });
+        return await response.json();
+      } catch (err) { 
+        Swal.fire('Error', 'การเชื่อมต่อผิดพลาด', 'error'); 
+        return { status: 'error' }; 
+      }
+    }
+
+    window.onload = () => {
+      initTheme(); 
+      document.getElementById('logDate').valueAsDate = new Date();
+      
+      const now = new Date();
+      const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      document.getElementById('monthFilter').value = currentMonthStr;
+      document.getElementById('reportMonthFilter').value = currentMonthStr;
+
+      initDobDropdowns();
+      const saved = localStorage.getItem('bpUser');
+      if (saved) { 
+          currentUser = JSON.parse(saved); 
+          showAppScreen(); 
+          fetchLogsFromServer(); 
+      }
+      if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err)); }
+    };
+
+    function toggleAuthMode(mode) {
+      document.getElementById('loginMode').classList.toggle('hidden', mode === 'register');
+      document.getElementById('registerMode').classList.toggle('hidden', mode === 'login');
+    }
+
+    function showAppScreen() {
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      const firstName = currentUser.name.split(' ')[0];
+      document.getElementById('displayUserName').innerText = firstName;
+      document.getElementById('settingName').innerText = currentUser.name;
+      document.getElementById('settingPhone').innerText = currentUser.phone;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const phone = document.getElementById('loginPhone').value.trim();
+      Swal.fire({ title: 'กำลังตรวจสอบ...', didOpen: () => Swal.showLoading() });
+      const res = await callAPI('login', { phone: phone });
+      if (res.status === 'success') { 
+          currentUser = res; localStorage.setItem('bpUser', JSON.stringify(currentUser)); 
+          Swal.close(); showAppScreen(); fetchLogsFromServer(); 
+      } else { Swal.fire('ล้มเหลว', res.message, 'warning'); }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const data = {
+        prefix: document.getElementById('regPrefix').value, 
+        fullname: document.getElementById('regName').value, 
+        phone: document.getElementById('regPhone').value.trim(), 
+        gender: document.getElementById('regGender').value,
+        dob: `${document.getElementById('regDobYear').value}-${document.getElementById('regDobMonth').value}-${document.getElementById('regDobDay').value}`
+      };
+      Swal.fire({ title: 'กำลังสร้างบัญชี...', didOpen: () => Swal.showLoading() });
+      const res = await callAPI('register', data);
+      if (res.status === 'success') { 
+          currentUser = res; localStorage.setItem('bpUser', JSON.stringify(currentUser)); 
+          Swal.close(); showAppScreen(); fetchLogsFromServer(); 
+      } else { Swal.fire('ผิดพลาด', res.message, 'error'); }
+    }
+
+    async function saveLog() {
+      const sys = parseInt(document.getElementById('sys').value);
+      const dia = parseInt(document.getElementById('dia').value);
+      const pulse = parseInt(document.getElementById('pulse').value);
+      if(!sys || !dia || !pulse) return Swal.fire('!', 'กรอกข้อมูลไม่ครบ', 'warning');
+      
+      const status = analyzeBP(sys, dia);
+      const now = new Date();
+      const data = { 
+          date: document.getElementById('logDate').value, 
+          period: document.querySelector('input[name="period"]:checked').value, 
+          exactTime: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`, 
+          sys, dia, pulse, statusLabel: status.label 
+      };
+      
+      Swal.fire({ title: 'กำลังบันทึกข้อมูล...', didOpen: () => Swal.showLoading() });
+      const res = await callAPI('saveLog', data, currentUser.userId);
+      if (res.status === 'success') { 
+          Swal.fire('สำเร็จ 🎉', 'บันทึกเรียบร้อย', 'success'); 
+          document.getElementById('sys').value = ''; document.getElementById('dia').value = ''; document.getElementById('pulse').value = '';
+          document.getElementById('analyzeResult').classList.add('hidden');
+          fetchLogsFromServer(); 
+      }
+    }
+
+    async function fetchLogsFromServer() {
+      const res = await callAPI('fetchLogs', null, currentUser.userId);
+      if (res.status === 'success') { 
+          rawLogs = res.data; 
+          if (!document.getElementById('historyTab').classList.contains('hidden')) renderHistoryCards(); 
+      }
+    }
+
+    function renderHistoryCards() {
+      const container = document.getElementById('historyContainer');
+      const filterValue = document.getElementById('monthFilter').value;
+      
+      let filteredLogs = rawLogs;
+      if (filterValue) {
+          filteredLogs = rawLogs.filter(day => day.date.startsWith(filterValue));
+      }
+
+      container.innerHTML = filteredLogs.length ? '' : '<p class="text-center text-slate-400 py-10 text-sm">ยังไม่มีข้อมูลในเดือนนี้</p>';
+      
+      filteredLogs.forEach(day => {
+        const morn = day.entries.find(e => e.period === 'ช่วงเช้า'), eve = day.entries.find(e => e.period === 'ช่วงเย็น');
+        const statusData = analyzeBP( (morn||eve).sys, (morn||eve).dia );
+        
+        container.innerHTML += `
+        <div class="glass-card p-5 rounded-[2rem] mb-4">
+            <div class="flex justify-between items-start mb-3">
+                <p class="text-sm font-bold text-slate-800 dark:text-white">${formatThaiDateFull(day.date)}</p>
+                <span class="status-pill ${statusData.bg} ${statusData.text}">${(morn||eve).status}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-rose-50/50 dark:bg-rose-900/10 p-3 rounded-2xl text-center border border-rose-100 dark:border-rose-900/30">
+                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1 flex items-center justify-center gap-1">🌅 เช้า <span class="text-[8px] font-normal">${morn ? morn.exactTime : ''}</span></p>
+                    <p class="text-xl font-black text-rose-600 dark:text-rose-400">${morn ? morn.sys+'<span class="text-sm font-bold text-slate-400 dark:text-slate-500">/'+morn.dia+'</span>' : '<span class="text-sm text-slate-300 dark:text-slate-600">-</span>'}</p>
+                    <p class="text-[9px] text-slate-400 dark:text-slate-500 mt-1">❤️ ${morn ? morn.pulse+' bpm' : '-'}</p>
+                </div>
+                <div class="bg-blue-50/50 dark:bg-blue-900/10 p-3 rounded-2xl text-center border border-blue-100 dark:border-blue-900/30">
+                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1 flex items-center justify-center gap-1">🌃 เย็น <span class="text-[8px] font-normal">${eve ? eve.exactTime : ''}</span></p>
+                    <p class="text-xl font-black text-blue-600 dark:text-blue-400">${eve ? eve.sys+'<span class="text-sm font-bold text-slate-400 dark:text-slate-500">/'+eve.dia+'</span>' : '<span class="text-sm text-slate-300 dark:text-slate-600">-</span>'}</p>
+                    <p class="text-[9px] text-slate-400 dark:text-slate-500 mt-1">❤️ ${eve ? eve.pulse+' bpm' : '-'}</p>
+                </div>
+            </div>
+        </div>`;
+      });
+    }
+
+    function switchTab(tab) {
+      ['recordTab', 'historyTab', 'recommendTab', 'reportTab', 'settingsTab'].forEach(t => document.getElementById(t).classList.add('hidden'));
+      document.getElementById(tab + 'Tab').classList.remove('hidden');
+      const items = document.querySelectorAll('.nav-item');
+      items.forEach(i => i.classList.replace('text-indigo-600', 'text-slate-400'));
+      items.forEach(i => i.classList.replace('dark:text-indigo-400', 'text-slate-400')); 
+
+      const active = [...items].find(i => i.innerText.includes({'record':'บันทึก','history':'ประวัติ','recommend':'แนะนำ','report':'รายงาน','settings':'⚙️'}[tab]));
+      if(active) {
+          active.classList.replace('text-slate-400', 'text-indigo-600');
+          active.classList.add('dark:text-indigo-400');
+      }
+      
+      if(tab === 'history') renderHistoryCards();
+      if(tab === 'recommend') loadRecommendTab();
+      if(tab === 'report') loadReportTab();
+    }
+
+    function analyzeBP(sys, dia) {
+      if (sys >= 140 || dia >= 90) return { label: 'สูงระดับ 2', bg: 'bg-red-100 dark:bg-red-900', text: 'text-red-700 dark:text-red-200' };
+      if (sys >= 130 || dia >= 80) return { label: 'สูงระดับ 1', bg: 'bg-orange-100 dark:bg-orange-900', text: 'text-orange-700 dark:text-orange-200' };
+      if (sys >= 120) return { label: 'เริ่มสูง', bg: 'bg-yellow-100 dark:bg-yellow-900', text: 'text-yellow-700 dark:text-yellow-200' };
+      return { label: 'ปกติ', bg: 'bg-green-100 dark:bg-green-900', text: 'text-green-700 dark:text-green-200' };
+    }
+
+    function formatThaiDateShort(s) { const d = new Date(s); return `${d.getDate()} ${['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][d.getMonth()]} ${d.getFullYear()+543}`; }
+    function formatThaiDateFull(s) { const d = new Date(s); return `${d.getDate()} ${['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'][d.getMonth()]} ${d.getFullYear()+543}`; }
+    function calculateAge(dobStr) { const dob = new Date(dobStr); const diff_ms = Date.now() - dob.getTime(); return Math.abs(new Date(diff_ms).getUTCFullYear() - 1970); }
+
+    function updateChartFilter(period) {
+        currentChartFilter = period;
+        ['week', 'month', 'year'].forEach(p => {
+            const btn = document.getElementById(`btn-filter-${p}`);
+            if (p === period) {
+                btn.className = "flex-1 py-2 text-[10px] font-bold rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition-all";
+            } else {
+                btn.className = "flex-1 py-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 rounded-xl transition-all";
+            }
+        });
+        loadRecommendTab();
+    }
+
+    function loadRecommendTab() {
+      if(!rawLogs.length) {
+          document.getElementById('aiRecommendationText').innerText = "ยังไม่มีข้อมูลเพียงพอสำหรับวิเคราะห์ครับ กรุณาบันทึกข้อมูลก่อน";
+          return;
+      }
+
+      let daysToFetch = 7;
+      if (currentChartFilter === 'month') daysToFetch = 30;
+      if (currentChartFilter === 'year') daysToFetch = 365;
+
+      const filteredData = rawLogs.slice(0, daysToFetch);
+      
+      const age = calculateAge(currentUser.dob);
+      let totalSys = 0, totalDia = 0, count = 0;
+      const sysArr = [], diaArr = [], labels = [];
+      
+      filteredData.forEach(d => {
+        d.entries.forEach(e => { totalSys += e.sys; totalDia += e.dia; count++; });
+        sysArr.unshift(d.entries[0].sys);
+        diaArr.unshift(d.entries[0].dia);
+        labels.unshift(`${new Date(d.date).getDate()}/${new Date(d.date).getMonth()+1}`);
+      });
+
+      const avgSys = count > 0 ? Math.round(totalSys / count) : 0;
+      const avgDia = count > 0 ? Math.round(totalDia / count) : 0;
+
+      let periodLabel = currentChartFilter === 'week' ? '7 วันล่าสุด' : (currentChartFilter === 'month' ? '30 วันล่าสุด' : '1 ปีล่าสุด');
+      document.getElementById('aiProfileStats').innerText = `อายุ: ${age} ปี | เพศ: ${currentUser.gender} | เฉลี่ย ${periodLabel}: ${avgSys}/${avgDia}`;
+
+      let aiHTML = `<p class="mb-4 text-slate-700 dark:text-slate-200 bg-white/30 dark:bg-slate-800/50 p-4 rounded-2xl border border-white/50 dark:border-slate-700 shadow-sm">
+                        💡 <b>คำแนะนำทั่วไป:</b> ความเครียดเป็นตัวการทำความดันพุ่ง! หาเวลาผ่อนคลายและสูดหายใจลึกๆ นะครับ<br><br>
+                        🌙 <b>การนอนหลับ:</b> ควรพักผ่อนให้ได้ 7-8 ชั่วโมง/วัน หลีกเลี่ยงหน้าจอมือถือก่อนนอน จะช่วยให้หัวใจและหลอดเลือดฟื้นฟูได้ดีเยี่ยมครับ
+                    </p>`;
+      
+      if (avgSys >= 140 || avgDia >= 90) {
+          aiHTML += `<p class="p-4 bg-red-500 rounded-xl text-white shadow-md">🚨 <b>ความดันสูงระดับ 2:</b> ค่าเฉลี่ยของคุณสูงเกินเกณฑ์ ควรปรึกษาแพทย์เพื่อรับการรักษาที่เหมาะสมและควรนอนหลับให้สนิทนะครับ</p>`;
+      } else if (avgSys >= 130 || avgDia >= 80) {
+          aiHTML += `<p class="p-4 bg-orange-500 rounded-xl text-white shadow-md">🚨 <b>ความดันสูงระดับ 1:</b> ควรเริ่มปรับเปลี่ยนพฤติกรรม ขยับร่างกายเบาๆ ลดเค็ม ควบคุมน้ำหนัก และเข้านอนให้ตรงเวลาครับ</p>`;
+      } else if (avgSys > 0) {
+          aiHTML += `<p class="p-4 bg-green-500 rounded-xl text-white shadow-md">🌟 <b>ความดันปกติ:</b> ยอดเยี่ยมมากครับ! ความดันของคุณอยู่ในเกณฑ์ดี รักษาสุขภาพและการนอนหลับแบบนี้ต่อไปนะครับ</p>`;
+      } else {
+          aiHTML = `<p class="p-4 bg-slate-100 dark:bg-slate-700 rounded-xl text-slate-500 dark:text-slate-400">ยังไม่มีข้อมูลในช่วงเวลานี้ครับ</p>`;
+      }
+      document.getElementById('aiRecommendationText').innerHTML = aiHTML;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? '#334155' : '#e2e8f0';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+      const ctx = document.getElementById('bpChart').getContext('2d');
+      if(bpChartInstance) bpChartInstance.destroy();
+      bpChartInstance = new Chart(ctx, { 
+          type: 'line', 
+          data: { 
+              labels, 
+              datasets: [
+                  { label: 'SYS (บน)', data: sysArr, borderColor: '#ef4444', backgroundColor: '#ef4444', tension: 0.3 },
+                  { label: 'DIA (ล่าง)', data: diaArr, borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.3 }
+              ] 
+          }, 
+          options: { 
+              responsive: true,
+              plugins: { 
+                  legend: { 
+                      position: 'top', 
+                      labels: { boxWidth: 12, font: { size: 10 }, color: tickColor } 
+                  } 
+              },
+              scales: { 
+                  y: { 
+                      min: 40, max: 200, 
+                      grid: { color: gridColor },
+                      ticks: { color: tickColor }
+                  },
+                  x: {
+                      grid: { color: gridColor },
+                      ticks: { color: tickColor }
+                  }
+              }
+          } 
+      });
+    }
+
+    function loadReportTab() {
+      const age = calculateAge(currentUser.dob);
+      document.getElementById('reportUserName').innerText = currentUser.name;
+      document.getElementById('reportUserInfo').innerHTML = `📞 ${currentUser.phone} <br> 🎂 ${formatThaiDateFull(currentUser.dob)} (อายุ ${age} ปี)`;
+      
+      const filterValue = document.getElementById('reportMonthFilter').value;
+      let filteredLogs = rawLogs;
+      let rangeText = "ข้อมูลทั้งหมด";
+
+      if (filterValue) {
+          filteredLogs = rawLogs.filter(day => day.date.startsWith(filterValue));
+          const [y, m] = filterValue.split('-');
+          const monthName = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'][parseInt(m)-1];
+          rangeText = `📅 ข้อมูลเดือน ${monthName} ${parseInt(y)+543} <br> <span class="text-indigo-500 dark:text-indigo-400">บันทึกทั้งหมด ${filteredLogs.length} วัน</span>`;
+      }
+      document.getElementById('reportDateRange').innerHTML = rangeText;
+
+      const body = document.getElementById('reportTableBody');
+      body.innerHTML = filteredLogs.length ? '' : '<tr><td colspan="4" class="p-6 text-slate-400">ไม่มีข้อมูลในเดือนนี้</td></tr>';
+      
+      filteredLogs.forEach(day => {
+        const m = day.entries.find(e => e.period === 'ช่วงเช้า'), e = day.entries.find(e => e.period === 'ช่วงเย็น');
+        const statusData = analyzeBP( (m||e).sys, (m||e).dia );
+        
+        body.innerHTML += `
+        <tr class="border-b border-slate-100 dark:border-slate-700">
+            <td class="py-3 font-bold dark:text-slate-300">${formatThaiDateShort(day.date).split(' ')[0]} <br> <span class="text-[8px] text-slate-400">${formatThaiDateShort(day.date).split(' ')[1]}</span></td>
+            
+            <td class="text-rose-500 dark:text-rose-400 font-bold py-2">
+                ${m ? `<span class="text-[9px] text-slate-500 dark:text-slate-400 font-normal bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded-full mb-1 inline-block">⏰ ${m.exactTime}</span><br><span class="text-sm">${m.sys}</span><span class="text-[9px] text-slate-400 dark:text-slate-500">/${m.dia}</span><br><span class="text-[9px] text-pink-500 dark:text-pink-400">❤️ ${m.pulse}</span>` : '<span class="text-slate-300 dark:text-slate-600">-</span>'}
+            </td>
+            
+            <td class="text-blue-500 dark:text-blue-400 font-bold py-2">
+                ${e ? `<span class="text-[9px] text-slate-500 dark:text-slate-400 font-normal bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded-full mb-1 inline-block">⏰ ${e.exactTime}</span><br><span class="text-sm">${e.sys}</span><span class="text-[9px] text-slate-400 dark:text-slate-500">/${e.dia}</span><br><span class="text-[9px] text-pink-500 dark:text-pink-400">❤️ ${e.pulse}</span>` : '<span class="text-slate-300 dark:text-slate-600">-</span>'}
+            </td>
+            
+            <td><span class="status-pill ${statusData.bg} ${statusData.text}">${(m||e).status.replace('ความดัน', '')}</span></td>
+        </tr>`;
+      });
+    }
+
+    function exportReportToImage() { 
+        const isDark = document.documentElement.classList.contains('dark');
+        const bgColor = isDark ? '#0f172a' : '#ffffff'; 
+
+        const area = document.getElementById('exportTableArea');
+        area.style.boxShadow = 'none';
+        
+        setTimeout(() => {
+            html2canvas(area, { scale: 2, backgroundColor: bgColor }).then(c => { 
+                const l = document.createElement('a'); 
+                l.download = 'BP-Report.png'; 
+                l.href = c.toDataURL('image/png'); 
+                l.click(); 
+                area.style.boxShadow = ''; 
+            }); 
+        }, 100);
+    }
+    
+    function logoutUser() { localStorage.removeItem('bpUser'); location.reload(); }
+    
+    function initDobDropdowns() {
+      const d = document.getElementById('regDobDay'), m = document.getElementById('regDobMonth'), y = document.getElementById('regDobYear');
+      for(let i=1;i<=31;i++) d.innerHTML += `<option value="${String(i).padStart(2,'0')}">${i}</option>`;
+      ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'].forEach((n,i) => m.innerHTML += `<option value="${String(i+1).padStart(2,'0')}">${n}</option>`);
+      for(let i=2569;i>=2480;i--) y.innerHTML += `<option value="${i-543}">${i}</option>`;
+    }
+
+    ['sys', 'dia'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        const sys = parseInt(document.getElementById('sys').value), dia = parseInt(document.getElementById('dia').value), res = document.getElementById('analyzeResult');
+        if(sys && dia) { 
+            const s = analyzeBP(sys, dia); res.innerText = `สถานะ: ${s.label}`; 
+            let bgColor = 'bg-green-500', txtColor = 'text-white';
+            if (s.label === 'เริ่มสูง') { bgColor = 'bg-yellow-500'; txtColor = 'text-white'; }
+            else if (s.label === 'สูงระดับ 1') { bgColor = 'bg-orange-500'; txtColor = 'text-white'; }
+            else if (s.label === 'สูงระดับ 2') { bgColor = 'bg-red-500'; txtColor = 'text-white'; }
+            res.className = `p-4 rounded-2xl text-center font-bold text-sm mt-3 ${bgColor} ${txtColor} block transition-colors shadow-md`; 
+        } else { res.classList.add('hidden'); }
+      });
+    });
+  </script>
+</body>
+</html>
