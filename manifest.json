@@ -1,13 +1,13 @@
 {
   "name": "Health Journal",
-  "short_name": "BP Log",
+  "short_name": "Health Journal",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#6366f1",
   "icons": [
     {
-      "src": "icon-512.png",
+      "src": "icon-512.png?=v2",
       "sizes": "512x512",
       "type": "image/png"
     }
